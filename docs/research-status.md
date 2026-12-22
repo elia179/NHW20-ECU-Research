@@ -104,3 +104,7 @@ Additional HV buffer and application dataflow has been compared with the ECM rec
 ## CAN scheduling and command conversion checkpoint
 
 Both ECM references match eight shared-frame scheduler counts, nine scheduler anchors, five request constants and six dataflow anchors. Three new host tests extend the earlier fourteen. Additional HV engine-power limit arbitration and motor transport evidence is recorded in [Hardware qualification](hardware-qualification.md). See [ECM CAN scheduling and request processing](ecm-can-scheduler.md) for reproduction. Physical clock and cadence measurements, complete control and peer maps, and hardware identity remain open.
+
+## Tagged samples and signed demand
+
+[Raw control evidence](raw-control.md) links ECM sample channels 4 and 5 to two CAN paths, identifies a filter width difference across controller families and traces HV wheel-power arithmetic. All 21 host tests and 3,888 bounded filter comparisons passed. Physical sensor identity and brake and battery ownership remain open.
