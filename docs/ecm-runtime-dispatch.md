@@ -92,3 +92,18 @@ Reproduce with `python ecm_cfg.py ../../private_firmware/89663-47051.bin ../../p
 ## Evidence RUNTIME-05: speed sample producer candidate
 
 The aligned instruction search identifies a coherent untraversed routine at 0x17FAE, with a producer for the six-element sample ring consumed by the speed calculation. At 0x18040–0x18058 it subtracts a preceding timestamp from the current input timestamp and masks the difference to 22 bits, then stores it into one of the sample slots indexed through an r5-relative lookup. The sample count increments with a cap at 127. At 0x18072 it saves the current timestamp. This routine is called by 0x148AA, which reads a memory-mapped word at 0xFFFFFB58 and two bits from the byte at 0xFFFFF400 before calling the sample producer. Wrapper 0x10504 calls 0x148AA, and 0x1358C calls that wrapper; the chain is outside the present graph and interrupt ownership has not yet been established. Exact register names, clock, and edge semantics remain open. No hardware-dependent timings are inferred from the numeric constants alone.
+
+## Evidence RUNTIME-06: exception dispatch and sensor interrupt ownership
+
+Both verified references dispatch external exception vectors through a ROM pointer table at 0x9A8, indexed by the exception code shifted right four bits. The common vector handler reads the ECR system register, masks its low halfword, derives the index, then loads a priority byte from ROM base 0xB80 and callback word from 0x9A8. For 47051 the handler starts at 0x6BA3C, and the callback load is at 0x6BAC0. The 47052 handler is relocated by −0x90. An intermediate runtime trampoline and special handlers still require behavioral analysis.
+
+The 110 external vector slots from 0x80 through 0x750 yield 23 unique callback destinations per reference. In both images the entry for vector 0x150, at ROM 0x9FC, is 0x13586. Its direct call chain is 0x13586 → 0x10504 → 0x148AA → 0x17FAE, including the sample write at 0x18058. This establishes the exception-table association of the sensor-period producer. Physical interrupt assignment and timer clock require exact MCU identification. The sampling read of the word at 0xFFFFFB58 is shifted right by ten before being passed to the producer; this is consistent with the 22-bit wrap mask in the sample routine. Two input-state bits are extracted from 0xFFFFF400.
+
+The expanded pass adds four observed SWITCH sites to the previous eight. Their bounds are 11 entries at 0x151AA in both, 25 at 0x68C3C/0x68BAC, 10 at 0x691F2/0x69162, and 8 at 0x69C20/0x69B90. Every bound is preceded by unsigned comparison with the maximum index and a conditional branch excluding larger values.
+
+| Reference | Entry candidates | Instructions | Decoded bytes | Direct calls | Resolved SWITCH sites | Exception callbacks |
+|---|---:|---:|---:|---:|---:|---:|
+| 47051 | 2611 | 98019 | 285770 | 6738 | 12 | 110 |
+| 47052 | 2611 | 98027 | 285794 | 6738 | 12 | 110 |
+
+Reproduce `python ecm_cfg.py ../../private_firmware/89663-47051.bin ../../private_firmware/89663-47051.irq.cfg.json --resolve-interrupts` and repeat for 47052. All callback and switch targets were confirmed present in the generated nodes, and all 12 observed SWITCH instructions have a resolved table of 120 total entries. The resolver is restricted to the two verified reference identities. Remaining indirect calls and untouched ROM still require investigation; the expanded traversal is an analysis candidate set.

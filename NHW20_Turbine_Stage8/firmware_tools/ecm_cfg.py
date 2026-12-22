@@ -33,12 +33,14 @@ def verified_phase_targets(img):
   result[call]=targets
  return result
 
-def verified_switch_targets(img):
+def verified_switch_targets(img, include_interrupt_switches=False):
  """Resolve the manually established unsigned bounds for the reference switches."""
  ident=reference_id(img)
  counts={0x168c2:7,0x1d386:8,0x20562:8,0x1d9d4:8}
  counts.update({0x36cfe:8,0x66548:11,0x36958:8,0x36ada:8} if ident=='47051'
                else {0x36cec:8,0x664b8:11,0x36946:8,0x36ac8:8})
+ if include_interrupt_switches:
+  counts.update({0x151aa:11,0x68c3c:25,0x691f2:10,0x69c20:8} if ident=='47051' else {0x151aa:11,0x68bac:25,0x69162:10,0x69b90:8})
  result={}
  for site,count in counts.items():
   length,instruction=img.at(site)
@@ -51,13 +53,26 @@ def verified_switch_targets(img):
   result[site]=targets
  return result
 
-def build(img, resolve_indirect_returns=False, resolve_phase_dispatch=False, resolve_bounded_switches=False):
+def verified_interrupt_targets(img):
+ """Map external exception vectors through the observed ECR-indexed ROM table."""
+ reference_id(img)
+ result={}
+ for vector in range(0x80,0x760,0x10):
+  target=u32(img.data,0x9a8+4*(vector>>4))
+  if target<0xd000 or target>=len(img.data) or target%2:
+   raise ValueError(f'Invalid interrupt handler at vector {vector:#x}')
+  result[vector]=target
+ return result
+
+def build(img, resolve_indirect_returns=False, resolve_phase_dispatch=False, resolve_bounded_switches=False, resolve_interrupts=False):
  b=img.data; n=len(b)
+ resolve_bounded_switches=resolve_bounded_switches or resolve_interrupts
  resolve_phase_dispatch=resolve_phase_dispatch or resolve_bounded_switches
  phase_targets=verified_phase_targets(img) if resolve_phase_dispatch else {}
- switch_targets=verified_switch_targets(img) if resolve_bounded_switches else {}
+ switch_targets=verified_switch_targets(img,resolve_interrupts) if resolve_bounded_switches else {}
  resolve_indirect_returns=resolve_indirect_returns or resolve_phase_dispatch
- seeds=set()
+ interrupt_targets=verified_interrupt_targets(img) if resolve_interrupts else {}
+ seeds=set(interrupt_targets.values())
  vectors={}
  for p in range(0,0x760,16):
   if b[p+4:p+16] != bytes(12):continue
@@ -130,7 +145,7 @@ def build(img, resolve_indirect_returns=False, resolve_phase_dispatch=False, res
    if nextp>=n or nextp%2:break
    previous=(p,l,s)
    p=nextp
- return {'vectors':vectors,'nodes':nodes,'owners':owner,'calls':calls,'functions':sorted(funcs),'branches':branch_edges,'indirect_calls':indirect_calls,'phase_dispatch_targets':phase_targets,'bounded_switch_targets':switch_targets}
+ return {'vectors':vectors,'nodes':nodes,'owners':owner,'calls':calls,'functions':sorted(funcs),'branches':branch_edges,'indirect_calls':indirect_calls,'phase_dispatch_targets':phase_targets,'bounded_switch_targets':switch_targets,'interrupt_targets':interrupt_targets}
 if __name__=="__main__":
  import argparse
  parser=argparse.ArgumentParser(description="ECM partial V850 control-flow analysis")
@@ -139,11 +154,14 @@ if __name__=="__main__":
  parser.add_argument("--resolve-indirect-returns", action="store_true")
  parser.add_argument("--resolve-phase-dispatch", action="store_true", help="Resolve verified eight-phase reference tables")
  parser.add_argument("--resolve-bounded-switches", action="store_true", help="Resolve verified reference switch bounds and phase tables")
+ parser.add_argument("--resolve-interrupts", action="store_true", help="Include verified ECR-indexed interrupt callbacks")
  args=parser.parse_args()
- img=Image(args.image);out=build(img,args.resolve_indirect_returns,args.resolve_phase_dispatch,args.resolve_bounded_switches);args.output.write_text(json.dumps(out))
+ img=Image(args.image);out=build(img,args.resolve_indirect_returns,args.resolve_phase_dispatch,args.resolve_bounded_switches,args.resolve_interrupts);args.output.write_text(json.dumps(out))
  print('function entry candidates',len(out['functions']),'decoded instructions',len(out['nodes']),'bytes',sum(v[0] for v in out['nodes'].values()),'direct call sites',len(out['calls']))
  print('switch instructions',sum(s.startswith('switch') for l,s in out['nodes'].values()))
 
  print('explicit indirect-call continuations',len(out['indirect_calls']))
  print('resolved phase dispatch sites',len(out['phase_dispatch_targets']))
  print('resolved bounded switch sites',len(out['bounded_switch_targets']))
+ print('interrupt callback table entries',len(out['interrupt_targets']))
+
