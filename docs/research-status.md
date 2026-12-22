@@ -112,3 +112,7 @@ Both ECM references match eight shared-frame scheduler counts, nine scheduler an
 ## Battery, wheel and ECM event paths
 
 [Receive and transfer evidence](receive-and-transfer.md) connects 3CB to signed limit candidates, 03B to a residual accumulator and 0B1/0B3 to paired wheel processing. The ECM 520 path accumulates ten eligible events. Both ECM transfer buffer paths are mapped. All 27 host tests and 83 selected instruction checks passed. Physical identities, final brake allocation and fuel delivery semantics remain open.
+
+## Signed limits and fuel scaling
+
+[Limit paths](limit-paths.md) traces retained versus applied limits, motor bounds and pre-scaling ECM accounting. Six new host tests and 40 image landmarks passed.
