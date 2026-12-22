@@ -96,3 +96,7 @@ Added and tested a direct-address peripheral-reference inventory for all six exp
 
 Cross-variant identifier tables now agree across all six references. Eight shared message IDs are confirmed with ECM DLC and checksum configuration; seven use the additive checksum, which is independently validated on synthetic payloads. The additional five messages have initial ECM staging dataflow for raw byte and bit fields. See [CAN slot inventory](can-slot-inventory.md). Further cross-checking the HV application side and physical semantics is needed.
 
+
+## Shared-field and ECM speed checkpoint
+
+Additional HV buffer and application dataflow has been compared with the ECM records. All eight shared CAN IDs now have a passive raw-field decoder, with checksum validation for the seven configured additive checks. Both ECM images match eleven speed-chain arithmetic anchors and the ROM conversion coefficient. Fourteen host Python tests passed, including complete-window speed estimation and checksum-aware field coverage. See [ECM speed chain](ecm-speed-chain.md) and [Hardware qualification](hardware-qualification.md) for reproduction, additional static signed-power arbitration and timer evidence, and remaining donor-specific qualification requirements. Exact hardware, full firmware subsystem maps, clock rates and stock recorded-data validation remain outstanding.

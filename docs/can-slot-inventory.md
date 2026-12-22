@@ -45,3 +45,35 @@ python -m unittest -v test_native_can
 ```
 
 Use the expanded ECM CFG and `gp_xrefs.py` to follow the staging offsets. No CAN traffic is transmitted by the tools.
+
+## HV buffer relocation (all four references)
+
+| HV reference | TX pointer table | RX pointer table | First TX buffer | First RX buffer |
+|---|---|---|---|---|
+| 47085 | 0xFD4 | 0x1018 | 0x03FF39D8 | 0x03FF3A34 |
+| 47086 | 0xFD4 | 0x1018 | 0x03FF39DA | 0x03FF3A36 |
+| 47123 | 0xFF4 | 0x1038 | 0x03FF3928 | 0x03FF3984 |
+| 47170 | 0xFD4 | 0x1018 | 0x03FF38CE | 0x03FF392A |
+
+Read 16 little-endian words at each table address. Adjacent pointer differences are identical across all four variants: TX 7,7,3,8,8,6,5,8,3,4,6,4,4,3,7 and RX 8,4,5,6,6,7,4,5,8,7,5,5,4,7,3. These are buffer allocation spans, consistent with all eight shared ECM frame lengths (each lies before the last slot). V29 serializer 0xF728 references the 120 buffer at 0xFA6A, the 3CA buffer at 0xF93E and the 529 buffer at 0xFCE8 onward. Decoder 0x10420 references 039 at 0x10438 and 3CF at 0x104CA. Thus both controllers' relevant application entry points are identified. The last slot length is not inferred from unrelated following words.
+
+## HV V29 receive and transmit field cross-check
+
+| ID | Raw field | HV V29 application evidence | ECM correspondence |
+|---|---|---|---|
+| 039 | byte 0 | 0x10438–0x10444 copies to GP−13002 | GP−7733 |
+| 039 | byte 1 bits 1–4 | 0x10448–0x10484 copies selected bits into GP−13233, same bit positions | Four ECM flags mapped above |
+| 039 | low nine bits of bytes 1–2 | 0x10488–0x104AE uses 0x1FF mask and width 9, then doubles decoded raw value into GP−13000 | ECM GP−7729 with nine-bit packing |
+| 3CF | bytes 0,1,2,3 | 0x104CA–0x104EE copies first three to GP−13232, GP−12998, GP−12997; byte 3 to GP−13231 at 0x1050A/0x10524 | ECM flag byte, GP−7730, GP−7731, flag byte |
+| 120 | bytes 0–4 | 0xFA60–0xFA82 stages GP−12876 through GP−12873 and GP−13184 | ECM receiver semantics unresolved |
+| 120 | byte 5 low nibble | 0xFAD2–0xFAE6 serializes GP−12878 with mask 0x0F | ECM GP−7738 |
+| 3CA | bytes 0–3 | 0xF93A–0xF966 copies GP−13187, GP−12884, GP−11660, GP−13186; byte 0 bit 5 overwritten from GP−12457 bit 0 | ECM accepts bytes 0–2 |
+| 529 | byte 3 upper two bits | 0xFEAC–0xFEC2 inserts GP−11384 using mask 0xC0 and right-aligned shift 6 | ECM receives complete byte into GP−7152 |
+
+The raw routes support further semantic analysis. In particular 120 byte 5 contains independent high and low nibble fields, and 529 byte 3 may contain multiple independent flags; assigning the whole byte a physical quantity would be premature. 039's nine-bit field has a signed extraction candidate in the HV; follow helper 0xEC1C and consumers before assigning signedness and units.
+
+## HV semantic consumer evidence
+
+The 039 byte 0 is consumed as signed by HV 0x376A4 and copied at 0x376AC to GP−8416. This is the same temperature-like quantity used in the starting-completion lookup at 0x4D8C2–0x4D8DE and 30 other direct application references, including torque and power calculations. The ECM sender loads GP−10868, limits it above 203, multiplies by a signed calibration coefficient and arithmetic-shifts by four via 0xFBE8 before sending. The specific physical sensor and scaling remain to be verified; the link to start-threshold selection is high-confidence.
+
+The 039 nine-bit field is explicitly signed in HV helper 0xEC1C: ROM mask table at 0x1114 contains masks for widths zero through nine. The helper uses the width-derived sign bit and extends the masked value at 0xECA4–0xECAE. HV doubles the result at 0x104AC and stages it at GP−9358 (0x32C86), then serializes that signed word in a separate diagnostic snapshot at 0x22688–0x22698. The physical units remain unresolved. The 3CF bytes 1 and 2 are read as signed at 0x32CBA and 0x32CBE into GP−9348 and GP−9360 respectively. The former feeds 0x33ABA and 0x3D314; the latter is used by the running torque calculation at 0x4ADA2. The transport code therefore preserves relevant signed semantics even in the absence of an assigned sensor unit.

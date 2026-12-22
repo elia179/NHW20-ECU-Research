@@ -10,6 +10,8 @@ Independent technical research of the second-generation Toyota Prius hybrid vehi
 - [ECM runtime dispatch and CFG recovery](docs/ecm-runtime-dispatch.md)
 - [Hybrid ECU runtime dispatch](docs/hv-runtime-dispatch.md)
 - [Direct peripheral-access inventory](docs/peripheral-inventory.md)
+- [ECM speed-chain arithmetic](docs/ecm-speed-chain.md)
+- [Hardware qualification and isolated validation](docs/hardware-qualification.md)
 - [Research status and reproduction](docs/research-status.md)
 
 The initial milestone confirms six community reference image identities and reproduces partial V850 control-flow analysis. Native ECM and HV communication evidence covers three engine interface messages and identifies application dataflow on both controllers. The code maps are incomplete and donor-specific ECU hardware remains unverified.
