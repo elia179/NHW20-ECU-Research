@@ -3,7 +3,6 @@ from pathlib import Path
 import sys
 
 from can_slot_compare import inspect
-from v850_decoder import Image
 
 SHARED_TX = {0x039: 8, 0x3C8: 64, 0x3CF: 128}
 SHARED_RX = {0x038: 664, 0x120: 742, 0x348: 986, 0x3CA: 1563, 0x529: 10352}
@@ -20,6 +19,8 @@ def periodic_due(periods, tick):
 
 
 def verify(directory):
+    from v850_decoder import Image
+
     for identifier in ('89663-47051', '89663-47052'):
         image = Image(directory / (identifier + '.bin'))
         slots = inspect(identifier, image.data)
