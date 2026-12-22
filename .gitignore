@@ -1,0 +1,16 @@
+# Local-only binary inputs, generated disassembly and calibration dumps
+private_firmware/
+**/prebuilt-linux-x86_64/
+**/research/engine_tables.json
+**/research/running_tables.json
+**/research/match*.json
+**/__pycache__/
+*.bin
+*.cfg.json
+*.exe
+*.dll
+*.lib
+*.so
+*.a
+*.o
+*.pdb
