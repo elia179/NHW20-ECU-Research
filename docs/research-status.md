@@ -116,3 +116,7 @@ Both ECM references match eight shared-frame scheduler counts, nine scheduler an
 ## Signed limits and fuel scaling
 
 [Limit paths](limit-paths.md) traces retained versus applied limits, motor bounds and pre-scaling ECM accounting. Six new host tests and 40 image landmarks passed.
+
+## Event timing and motor history
+
+[Event windows](event-windows.md) identifies four ECM timer channels, two distinct HV capture calculations and asymmetric motor command history. 38 host tests and 72 additional instruction checks passed.
