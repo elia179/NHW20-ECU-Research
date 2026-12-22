@@ -66,3 +66,7 @@ Bit 3 also gates HV function 0x225A6, which returns true only in conjunction wit
 
 Reproduce the direct reference search using `python gp_xrefs.py ../../private_firmware/89663-47051.bin ../../private_firmware/89663-47051.cfg.json --all-aligned -- -10804 -11202 -10050`. Inspect the candidate around 0x23654 manually before treating it as executable. The aligned scan finds possible opcodes even in data and overlapping instructions; it does not prove execution. The next step is recovering the dispatch reference to 0x23654 and tracing sample writes to GP−6188, then mapping the HV staged flags to their application consumers.
 
+### Recovered caller chain (supersedes the initial traversal limitation)
+
+The extended CFG now follows 16 explicitly encoded indirect-call continuations in each ECM reference. OS task index 16 (0x10B80) passes an eight-phase counter to 0x10952, whose third indirect call explicitly returns to 0x1099C. The continuation calls 0x206EC, which calls 0x4AA7E (47051) / 0x4AA6C (47052), and then 0x23654 at the previously missing application speed update. The 0x2368C writer is therefore recovered by the extended traversal. See [ECM runtime dispatch](ecm-runtime-dispatch.md) for proof, counts, pointer tables, caveats, and the command.
+

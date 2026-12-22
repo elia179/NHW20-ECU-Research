@@ -8,7 +8,7 @@ def u32(b,p): return int.from_bytes(b[p:p+4],"little")
 def branch_operand(s):
  m=re.search(r"0x([0-9a-f]+)",s)
  return int(m[1],16) if m else None
-def build(img):
+def build(img, resolve_indirect_returns=False):
  b=img.data; n=len(b)
  seeds=set()
  vectors={}
@@ -35,12 +35,13 @@ def build(img):
   t=u32(b,pos)
   if not (0xd000<=t<n and t%2==0):raise ValueError("unexpected task pointer")
   seeds.add(t)
- q=collections.deque(sorted(seeds));nodes={};owner={};calls=collections.defaultdict(list);branch_edges={};funcs=set(seeds)
+ q=collections.deque(sorted(seeds));nodes={};owner={};calls=collections.defaultdict(list);branch_edges={};indirect_calls={};funcs=set(seeds)
  # direct calls are function starts; conditional branches retain owner
  while q:
   start=q.popleft()
   if not (0<=start<n and not start%2) or start in nodes:continue
   p=start; f=owner.get(start,start)
+  previous=None
   while (0<=p<n and p not in nodes):
    l,s=img.at(p)
    if l<=0 or s.startswith('.') or not s:break
@@ -57,12 +58,33 @@ def build(img):
     if t is not None and 0<=t<n:
      owner.setdefault(t,f);q.append(t);branch_edges[p]=[t]
     if op=='br':break
+   elif op == 'jmp' and resolve_indirect_returns and previous is not None:
+    # V850 compiler-generated indirect call: load the immediate return PC
+    # into lp, then jump via a different register. The callee is unresolved,
+    # but the explicit continuation is an evidence-backed CFG edge.
+    prev_pc, prev_len, prev_ins = previous
+    match = re.fullmatch(r"mov\s+0x([0-9a-f]+), lp", prev_ins)
+    if (match and prev_pc + prev_len == p and int(match[1], 16) == nextp
+            and re.fullmatch(r"jmp\s+\[r(?:[1-9]|[12][0-9]|30)\]", s)):
+     indirect_calls[p] = nextp
+     branch_edges[p] = [nextp]
+    else:
+     break
    elif op in ('jmp','reti','feret','eiret','ctret','halt','switch') or (op=='dispose' and re.search(r'\},',s)):
     break
    if nextp>=n or nextp%2:break
+   previous=(p,l,s)
    p=nextp
- return {'vectors':vectors,'nodes':nodes,'owners':owner,'calls':calls,'functions':sorted(funcs),'branches':branch_edges}
+ return {'vectors':vectors,'nodes':nodes,'owners':owner,'calls':calls,'functions':sorted(funcs),'branches':branch_edges,'indirect_calls':indirect_calls}
 if __name__=="__main__":
- img=Image(sys.argv[1]);out=build(img); dest=Path(sys.argv[2]);dest.write_text(json.dumps(out))
+ import argparse
+ parser=argparse.ArgumentParser(description="ECM partial V850 control-flow analysis")
+ parser.add_argument("image", type=Path)
+ parser.add_argument("output", type=Path)
+ parser.add_argument("--resolve-indirect-returns", action="store_true")
+ args=parser.parse_args()
+ img=Image(args.image);out=build(img,args.resolve_indirect_returns);args.output.write_text(json.dumps(out))
  print('function entry candidates',len(out['functions']),'decoded instructions',len(out['nodes']),'bytes',sum(v[0] for v in out['nodes'].values()),'direct call sites',len(out['calls']))
  print('switch instructions',sum(s.startswith('switch') for l,s in out['nodes'].values()))
+
+ print('explicit indirect-call continuations',len(out['indirect_calls']))
