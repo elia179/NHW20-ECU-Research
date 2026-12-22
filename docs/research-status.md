@@ -84,3 +84,7 @@ All eight bounded ECM SWITCH sites were resolved in both references (66 table en
 
 Recovered the ECM ECR-indexed callback table and linked the sensor-period writer to external exception vector 0x150 in both references. The expanded analysis now identifies 2611 candidate function entries per variant, 6738 direct calls, 110 exception table slots and 12 bounded switch sites (120 entries). See RUNTIME-06 in [ECM runtime dispatch](ecm-runtime-dispatch.md). Next: determine the exact MCU and peripheral register definitions from hardware evidence and public manuals, then document sensor timing and the other controller runtime paths.
 
+## HV runtime recovery checkpoint
+
+Corrected a systematic error in HV disassembly: 99 apparent switches in each later reference (5 in each earlier reference) are inline exception stack-frame metadata, consumed by a non-returning RETI helper. After correcting that false decoding, all 12 actual observed switches, 104 entries per reference, were resolved. The 47170 graph reaches 1745 candidate function entries and 5428 direct calls; all four variants verified. See [HV runtime dispatch](hv-runtime-dispatch.md). Hardware documentation remains incomplete: initial online catalog searches establish unit-family fitment but do not identify the exact MCU. Next work is inventorying memory-mapped peripheral access and cross-ECU hardware differences, and tracing relevant application dataflow through corrected graphs.
+
