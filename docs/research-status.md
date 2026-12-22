@@ -124,3 +124,7 @@ Both ECM references match eight shared-frame scheduler counts, nine scheduler an
 ## Differential event validation
 
 [Event comparisons](event-validation.md) passed 1872 bounded arithmetic cases across six images. Host suite now contains 40 tests.
+
+## Capture validity and ECM channel mapping
+
+[Event selection](event-state.md) connects ECM timer channels to logical accounting and traces HV sample consumption and classification. Both ECM mappings passed inverse checks. All 46 host tests and 94 new instruction checks passed.
