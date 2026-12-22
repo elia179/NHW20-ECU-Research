@@ -108,3 +108,7 @@ Both ECM references match eight shared-frame scheduler counts, nine scheduler an
 ## Tagged samples and signed demand
 
 [Raw control evidence](raw-control.md) links ECM sample channels 4 and 5 to two CAN paths, identifies a filter width difference across controller families and traces HV wheel-power arithmetic. All 21 host tests and 3,888 bounded filter comparisons passed. Physical sensor identity and brake and battery ownership remain open.
+
+## Battery, wheel and ECM event paths
+
+[Receive and transfer evidence](receive-and-transfer.md) connects 3CB to signed limit candidates, 03B to a residual accumulator and 0B1/0B3 to paired wheel processing. The ECM 520 path accumulates ten eligible events. Both ECM transfer buffer paths are mapped. All 27 host tests and 83 selected instruction checks passed. Physical identities, final brake allocation and fuel delivery semantics remain open.
