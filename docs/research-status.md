@@ -120,3 +120,7 @@ Both ECM references match eight shared-frame scheduler counts, nine scheduler an
 ## Event timing and motor history
 
 [Event windows](event-windows.md) identifies four ECM timer channels, two distinct HV capture calculations and asymmetric motor command history. 38 host tests and 72 additional instruction checks passed.
+
+## Differential event validation
+
+[Event comparisons](event-validation.md) passed 1872 bounded arithmetic cases across six images. Host suite now contains 40 tests.
