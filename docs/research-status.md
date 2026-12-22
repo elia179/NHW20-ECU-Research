@@ -72,3 +72,7 @@ Aligned GP-reference search in both ECM variants identified a coherent previousl
 
 Added opt-in support for explicitly encoded indirect-call return continuations to `ecm_cfg.py`. On both reference images this increases candidate function entries from 1523 to 1625 and direct call sites from 3603 to 3839, with 16 continuation edges each. The old 47051 baseline reproduced under default mode. The previously untraversed GP−10804 writer now has a traced application caller chain from ECM OS task index 16. Eight unresolved SWITCH instructions remain. See [ECM runtime dispatch](ecm-runtime-dispatch.md) for reproducible evidence. Next: resolve the four bounded table dispatch arrays and recover event-period sample writes, then follow the status consumers using the expanded CFG.
 
+## Phase dispatch checkpoint
+
+The identity-checked, opt-in eight-phase table resolver recovered 2,480 function-entry candidates in each ECM reference (94,000 decoded instructions approximately). All four dispatch sites and their sixteen unique target addresses are represented, with 24 indirect-call continuations. The direct-only baseline is unchanged. See [RUNTIME-03](ecm-runtime-dispatch.md#evidence-runtime-03-bounded-phase-dispatch-targets). Next: recover bounded switch targets, identify sensor-sample update paths and expand the peripheral map.
+

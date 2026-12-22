@@ -44,3 +44,23 @@ python ecm_cfg.py ../../private_firmware/89663-47052.bin ../../private_firmware/
 Inspect the paths with `v850_decoder.py` around 0x10952–0x109BA, 0x206EC–0x20700, 0x4AA7E and 0x23654. Inspect the extended graph for the call to 0x23654 and the owner of the GP−10804 store. Generated graphs remain local.
 
 Confidence: high for the explicit return-PC pattern, table bases, mask and direct call chain seen in both variants; medium for execution of the continuation under normal task operation; unresolved hardware period, interrupt timing and all indirect target meanings.
+
+## Evidence RUNTIME-03: bounded phase dispatch targets
+
+The eight-phase tables above were incorporated into an opt-in CFG pass with exact SHA-256 identity checks for the two reference images. Their phase limit is established by the mask at ROM 0xD04. Each table contains eight entries and four unique candidate addresses. All sixteen unique targets are now decoded and recorded as indirect-call target candidates, with phase order retained in the private JSON. The default direct-only pass was rerun and retained its original counts.
+
+| Reference | Function-entry candidates | Instructions | Decoded bytes | Direct call sites | Indirect continuations | Phase dispatch sites |
+|---|---:|---:|---:|---:|---:|---:|
+| 47051 | 2480 | 93999 | 273990 | 6416 | 24 | 4 |
+| 47052 | 2480 | 94007 | 274014 | 6416 | 24 | 4 |
+
+Both results retain eight unresolved SWITCH instructions. This expands direct traversal by 855 candidate entries relative to the continuation-only pass, largely through application callees newly reached from the four dispatch arrays. Counts indicate decoded candidates; they do not prove complete function boundaries or execution coverage.
+
+Reproduce from the firmware tools directory:
+
+```powershell
+python ecm_cfg.py ../../private_firmware/89663-47051.bin ../../private_firmware/89663-47051.phase.cfg.json --resolve-phase-dispatch
+python ecm_cfg.py ../../private_firmware/89663-47052.bin ../../private_firmware/89663-47052.phase.cfg.json --resolve-phase-dispatch
+```
+
+The generated `phase_dispatch_targets` map preserves each call site's eight candidate addresses. It is local analysis output. The GP-relative search in the expanded 47051 graph still identifies the speed calculation and reset writers at 0x18198 and 0x18266 and the application feedback writer at 0x2368C. Next, inspect the new phase-dependent application call chains and the remaining switch tables.
