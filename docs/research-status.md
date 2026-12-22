@@ -88,3 +88,11 @@ Recovered the ECM ECR-indexed callback table and linked the sensor-period writer
 
 Corrected a systematic error in HV disassembly: 99 apparent switches in each later reference (5 in each earlier reference) are inline exception stack-frame metadata, consumed by a non-returning RETI helper. After correcting that false decoding, all 12 actual observed switches, 104 entries per reference, were resolved. The 47170 graph reaches 1745 candidate function entries and 5428 direct calls; all four variants verified. See [HV runtime dispatch](hv-runtime-dispatch.md). Hardware documentation remains incomplete: initial online catalog searches establish unit-family fitment but do not identify the exact MCU. Next work is inventorying memory-mapped peripheral access and cross-ECU hardware differences, and tracing relevant application dataflow through corrected graphs.
 
+## Peripheral inventory checkpoint
+
+Added and tested a direct-address peripheral-reference inventory for all six expanded graphs. ECM variants have 287 observed absolute addresses each; HV variants have 398 each. ECM 47051 and HV 47170 share 281 addresses. The analysis identifies sensor sample and timer-read anchor sites and distinguishes direct evidence from unresolved device register meanings. See [Peripheral inventory](peripheral-inventory.md). The detailed data stays in local private analysis output. Exact MCU, physical pin and clock validation remain open.
+
+## Comprehensive static CAN slot checkpoint
+
+Cross-variant identifier tables now agree across all six references. Eight shared message IDs are confirmed with ECM DLC and checksum configuration; seven use the additive checksum, which is independently validated on synthetic payloads. The additional five messages have initial ECM staging dataflow for raw byte and bit fields. See [CAN slot inventory](can-slot-inventory.md). Further cross-checking the HV application side and physical semantics is needed.
+
