@@ -11,6 +11,7 @@ Independent technical research of the second-generation Toyota Prius hybrid vehi
 - [Hybrid ECU runtime dispatch](docs/hv-runtime-dispatch.md)
 - [Direct peripheral-access inventory](docs/peripheral-inventory.md)
 - [ECM speed-chain arithmetic](docs/ecm-speed-chain.md)
+- [ECM CAN scheduling and request processing](docs/ecm-can-scheduler.md)
 - [Hardware qualification and isolated validation](docs/hardware-qualification.md)
 - [Research status and reproduction](docs/research-status.md)
 

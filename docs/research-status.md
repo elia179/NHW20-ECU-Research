@@ -100,3 +100,7 @@ Cross-variant identifier tables now agree across all six references. Eight share
 ## Shared-field and ECM speed checkpoint
 
 Additional HV buffer and application dataflow has been compared with the ECM records. All eight shared CAN IDs now have a passive raw-field decoder, with checksum validation for the seven configured additive checks. Both ECM images match eleven speed-chain arithmetic anchors and the ROM conversion coefficient. Fourteen host Python tests passed, including complete-window speed estimation and checksum-aware field coverage. See [ECM speed chain](ecm-speed-chain.md) and [Hardware qualification](hardware-qualification.md) for reproduction, additional static signed-power arbitration and timer evidence, and remaining donor-specific qualification requirements. Exact hardware, full firmware subsystem maps, clock rates and stock recorded-data validation remain outstanding.
+
+## CAN scheduling and command conversion checkpoint
+
+Both ECM references match eight shared-frame scheduler counts, nine scheduler anchors, five request constants and six dataflow anchors. Three new host tests extend the earlier fourteen. Additional HV engine-power limit arbitration and motor transport evidence is recorded in [Hardware qualification](hardware-qualification.md). See [ECM CAN scheduling and request processing](ecm-can-scheduler.md) for reproduction. Physical clock and cadence measurements, complete control and peer maps, and hardware identity remain open.
