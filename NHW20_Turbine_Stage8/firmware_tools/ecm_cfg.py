@@ -9,14 +9,20 @@ def u32(b,p): return int.from_bytes(b[p:p+4],"little")
 def branch_operand(s):
  m=re.search(r"0x([0-9a-f]+)",s)
  return int(m[1],16) if m else None
+REFERENCE_HASHES = {
+ 'a376c2751ce83e4030b2a57a62d5797859eb04bf8ac1257a08763215da826d37': '47051',
+ '35277a824b5c314c1f2c50642ec77b4f0a8e63c00ccefca4e5f5950d7c36c871': '47052',
+}
+
+def reference_id(img):
+ digest=hashlib.sha256(img.data).hexdigest()
+ if digest not in REFERENCE_HASHES:
+  raise ValueError('Dispatch resolution requires a verified reference image')
+ return REFERENCE_HASHES[digest]
+
 def verified_phase_targets(img):
  """Resolve only the eight-phase dispatch proven in the two ECM references."""
- digest=hashlib.sha256(img.data).hexdigest()
- if digest not in {
-  'a376c2751ce83e4030b2a57a62d5797859eb04bf8ac1257a08763215da826d37',
-  '35277a824b5c314c1f2c50642ec77b4f0a8e63c00ccefca4e5f5950d7c36c871',
- }:
-  raise ValueError('Phase dispatch resolution requires a verified reference image')
+ reference_id(img)
  if u16(img.data,0xd04)!=7 or u32(img.data,0x91c)!=0x10b80:
   raise ValueError('Unexpected phase mask or task pointer')
  result={}
@@ -27,9 +33,29 @@ def verified_phase_targets(img):
   result[call]=targets
  return result
 
-def build(img, resolve_indirect_returns=False, resolve_phase_dispatch=False):
+def verified_switch_targets(img):
+ """Resolve the manually established unsigned bounds for the reference switches."""
+ ident=reference_id(img)
+ counts={0x168c2:7,0x1d386:8,0x20562:8,0x1d9d4:8}
+ counts.update({0x36cfe:8,0x66548:11,0x36958:8,0x36ada:8} if ident=='47051'
+               else {0x36cec:8,0x664b8:11,0x36946:8,0x36ac8:8})
+ result={}
+ for site,count in counts.items():
+  length,instruction=img.at(site)
+  if length!=2 or not instruction.startswith('switch'):
+   raise ValueError(f'Unexpected switch at {site:#x}')
+  table=site+2
+  targets=[table+2*struct.unpack_from('<h',img.data,table+2*i)[0] for i in range(count)]
+  if any(t < table+2*count or t >= len(img.data) or t%2 or img.at(t)[1].startswith('.') for t in targets):
+   raise ValueError(f'Invalid switch target at {site:#x}')
+  result[site]=targets
+ return result
+
+def build(img, resolve_indirect_returns=False, resolve_phase_dispatch=False, resolve_bounded_switches=False):
  b=img.data; n=len(b)
+ resolve_phase_dispatch=resolve_phase_dispatch or resolve_bounded_switches
  phase_targets=verified_phase_targets(img) if resolve_phase_dispatch else {}
+ switch_targets=verified_switch_targets(img) if resolve_bounded_switches else {}
  resolve_indirect_returns=resolve_indirect_returns or resolve_phase_dispatch
  seeds=set()
  vectors={}
@@ -94,12 +120,17 @@ def build(img, resolve_indirect_returns=False, resolve_phase_dispatch=False):
        funcs.add(target);owner.setdefault(target,target);q.append(target)
     else:
      break
+   elif op=='switch' and p in switch_targets:
+    branch_edges[p]=switch_targets[p]
+    for target in sorted(set(switch_targets[p])):
+     owner.setdefault(target,f);q.append(target)
+    break
    elif op in ('jmp','reti','feret','eiret','ctret','halt','switch') or (op=='dispose' and re.search(r'\},',s)):
     break
    if nextp>=n or nextp%2:break
    previous=(p,l,s)
    p=nextp
- return {'vectors':vectors,'nodes':nodes,'owners':owner,'calls':calls,'functions':sorted(funcs),'branches':branch_edges,'indirect_calls':indirect_calls,'phase_dispatch_targets':phase_targets}
+ return {'vectors':vectors,'nodes':nodes,'owners':owner,'calls':calls,'functions':sorted(funcs),'branches':branch_edges,'indirect_calls':indirect_calls,'phase_dispatch_targets':phase_targets,'bounded_switch_targets':switch_targets}
 if __name__=="__main__":
  import argparse
  parser=argparse.ArgumentParser(description="ECM partial V850 control-flow analysis")
@@ -107,10 +138,12 @@ if __name__=="__main__":
  parser.add_argument("output", type=Path)
  parser.add_argument("--resolve-indirect-returns", action="store_true")
  parser.add_argument("--resolve-phase-dispatch", action="store_true", help="Resolve verified eight-phase reference tables")
+ parser.add_argument("--resolve-bounded-switches", action="store_true", help="Resolve verified reference switch bounds and phase tables")
  args=parser.parse_args()
- img=Image(args.image);out=build(img,args.resolve_indirect_returns,args.resolve_phase_dispatch);args.output.write_text(json.dumps(out))
+ img=Image(args.image);out=build(img,args.resolve_indirect_returns,args.resolve_phase_dispatch,args.resolve_bounded_switches);args.output.write_text(json.dumps(out))
  print('function entry candidates',len(out['functions']),'decoded instructions',len(out['nodes']),'bytes',sum(v[0] for v in out['nodes'].values()),'direct call sites',len(out['calls']))
  print('switch instructions',sum(s.startswith('switch') for l,s in out['nodes'].values()))
 
  print('explicit indirect-call continuations',len(out['indirect_calls']))
  print('resolved phase dispatch sites',len(out['phase_dispatch_targets']))
+ print('resolved bounded switch sites',len(out['bounded_switch_targets']))

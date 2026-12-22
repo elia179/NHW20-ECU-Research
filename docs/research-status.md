@@ -76,3 +76,7 @@ Added opt-in support for explicitly encoded indirect-call return continuations t
 
 The identity-checked, opt-in eight-phase table resolver recovered 2,480 function-entry candidates in each ECM reference (94,000 decoded instructions approximately). All four dispatch sites and their sixteen unique target addresses are represented, with 24 indirect-call continuations. The direct-only baseline is unchanged. See [RUNTIME-03](ecm-runtime-dispatch.md#evidence-runtime-03-bounded-phase-dispatch-targets). Next: recover bounded switch targets, identify sensor-sample update paths and expand the peripheral map.
 
+## Switch recovery checkpoint
+
+All eight bounded ECM SWITCH sites were resolved in both references (66 table entries per image). Expanded traversal reaches 2,488 candidate entry points and 6,426 direct calls per image. The direct-only baseline remains unchanged. The sensor-period sample writer is now identified as an untraversed candidate, with a candidate memory-mapped timer and input state read. See [ECM runtime dispatch](ecm-runtime-dispatch.md). Next: establish interrupt ownership and recover the caller chain around 0x1358C, then verify the sensor period units and complete the ECM runtime and peripheral map.
+

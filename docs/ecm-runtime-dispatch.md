@@ -64,3 +64,31 @@ python ecm_cfg.py ../../private_firmware/89663-47052.bin ../../private_firmware/
 ```
 
 The generated `phase_dispatch_targets` map preserves each call site's eight candidate addresses. It is local analysis output. The GP-relative search in the expanded 47051 graph still identifies the speed calculation and reset writers at 0x18198 and 0x18266 and the application feedback writer at 0x2368C. Next, inspect the new phase-dependent application call chains and the remaining switch tables.
+
+## Evidence RUNTIME-04: bounded SWITCH instructions
+
+The eight SWITCH instructions found in the phase-expanded ECM graphs all have locally established unsigned index bounds. The table base is the address immediately after the instruction. The V850 architecture specifies that an entry is a signed 16-bit displacement in units of two bytes relative to that base. See [Renesas V850E1 architecture manual, SWITCH](https://www.renesas.com/en/document/mat/v850e1-architecture#page=143).
+
+| Switch site (47051) | Site (47052) | Entry count | Evidence for bound |
+|---|---|---:|---|
+| 0x168C2 | 0x168C2 | 7 | unsigned compare against 6, branch if higher |
+| 0x1D386 | 0x1D386 | 8 | compare against 7, branch if higher |
+| 0x20562 | 0x20562 | 8 | compare against 7, branch if higher |
+| 0x36958 | 0x36946 | 8 | compare against 7, branch if higher |
+| 0x36ADA | 0x36AC8 | 8 | compare against 7, branch to switch if not higher |
+| 0x36CFE | 0x36CEC | 8 | compare against 7, branch if higher |
+| 0x1D9D4 | 0x1D9D4 | 8 | compare against 7, branch if higher |
+| 0x66548 | 0x664B8 | 11 | compare against 10, branch if higher |
+
+The opt-in resolver uses the verified reference hash, explicit site bounds and architectural displacement rule. Both images have 66 table entries in eight sites, and every decoded destination appears in the expanded graph. No table halfword was decoded as an instruction. This closes the eight observed SWITCH sites; unknown indirect jumps remain.
+
+| Reference | Entry candidates | Instructions | Decoded bytes | Direct call sites | Resolved SWITCH sites |
+|---|---:|---:|---:|---:|---:|
+| 47051 | 2488 | 94385 | 275178 | 6426 | 8 |
+| 47052 | 2488 | 94393 | 275202 | 6426 | 8 |
+
+Reproduce with `python ecm_cfg.py ../../private_firmware/89663-47051.bin ../../private_firmware/89663-47051.switch.cfg.json --resolve-bounded-switches` (repeat with 47052). Check that all addresses in `bounded_switch_targets` have corresponding `branches` entries and decoded destination nodes. The original 47051 direct-only baseline was rerun and matches the previous count.
+
+## Evidence RUNTIME-05: speed sample producer candidate
+
+The aligned instruction search identifies a coherent untraversed routine at 0x17FAE, with a producer for the six-element sample ring consumed by the speed calculation. At 0x18040–0x18058 it subtracts a preceding timestamp from the current input timestamp and masks the difference to 22 bits, then stores it into one of the sample slots indexed through an r5-relative lookup. The sample count increments with a cap at 127. At 0x18072 it saves the current timestamp. This routine is called by 0x148AA, which reads a memory-mapped word at 0xFFFFFB58 and two bits from the byte at 0xFFFFF400 before calling the sample producer. Wrapper 0x10504 calls 0x148AA, and 0x1358C calls that wrapper; the chain is outside the present graph and interrupt ownership has not yet been established. Exact register names, clock, and edge semantics remain open. No hardware-dependent timings are inferred from the numeric constants alone.
